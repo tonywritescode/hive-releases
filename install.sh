@@ -27,7 +27,12 @@ trap 'rm -rf "$work"' EXIT
 archive="$bin-$target.tar.gz"
 curl -fsSL --retry 3 -o "$work/$archive" "$base/$archive"
 curl -fsSL --retry 3 -o "$work/$archive.sha256" "$base/$archive.sha256"
-(cd "$work" && shasum -a 256 -c "$archive.sha256" >/dev/null)
+# macOS ships shasum; many Linux images (Fedora among them) ship only sha256sum.
+if command -v sha256sum >/dev/null 2>&1; then
+  (cd "$work" && sha256sum -c "$archive.sha256" >/dev/null)
+else
+  (cd "$work" && shasum -a 256 -c "$archive.sha256" >/dev/null)
+fi
 tar -xzf "$work/$archive" -C "$work"
 mkdir -p "$dir"
 install -m 0755 "$work/$bin" "$dir/$bin"
